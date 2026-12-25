@@ -156,7 +156,7 @@ st.markdown("""
     .welcome-box {
         position: relative;
         width: 100%;
-        max-width: 860px;
+        box-sizing: border-box;
         text-align: center;
         padding: 28px 24px;
         background:
