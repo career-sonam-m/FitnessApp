@@ -155,25 +155,29 @@ st.markdown("""
 
     .welcome-box {
         position: relative;
+        width: 100%;
+        max-width: 860px;
         text-align: center;
-        padding: 38px 26px;
+        padding: 28px 24px;
         background:
             radial-gradient(circle at 50% 0%, rgba(34, 211, 238, 0.1), transparent 55%),
             linear-gradient(145deg, #142238, #101a2a);
         border: 1px solid rgba(148, 163, 184, 0.18);
         border-radius: 24px;
-        margin: 18px 0;
+        margin: 12px auto;
         box-shadow: 0 16px 36px rgba(2, 8, 23, 0.2);
     }
 
     .welcome-box h3 {
         color: #f8fafc !important;
-        font-size: 1.4rem;
+        font-size: 1.55rem;
         margin: 0 0 8px;
     }
 
     .welcome-box p {
         color: #cbd5e1 !important;
+        font-size: 1.08rem;
+        line-height: 1.5;
         margin: 0;
     }
 
@@ -352,6 +356,15 @@ st.markdown("""
             padding: 26px 18px;
         }
 
+        .welcome-box {
+            padding: 22px 18px;
+            border-radius: 20px;
+        }
+
+        .welcome-box h3 {
+            font-size: 1.4rem;
+        }
+
         [data-testid="stChatMessage"]:has([data-testid="chatAvatarIcon-user"]),
         [data-testid="stChatMessage"]:has([data-testid="chatAvatarIcon-assistant"]) {
             margin-left: 0 !important;
@@ -481,7 +494,7 @@ if not st.session_state.fitbuddy_initialized:
 if not st.session_state.messages:
     st.markdown("""
     <div class="welcome-box">
-        <div style="font-size: 3.5rem; margin-bottom: 12px;">🏋️</div>
+        <div style="font-size: 3rem; margin-bottom: 8px;">🏋️</div>
         <h3>Welcome to FitBuddy!</h3>
         <p>Ask about workouts, nutrition, or calculations.<br>
         Choose a sample prompt from the sidebar, or type your own message below.</p>
