@@ -73,6 +73,17 @@ flowchart LR
 
 The model may answer directly or call the calculator and use its result before responding. Session context is held in application memory, not durable storage; LangSmith tracing is optional.
 
+## 🧩 Core Python Functions
+
+The backend functions in `Langchain_Fitness_ChatBuddy.py` work together as follows:
+
+- **Calculator:** `_safe_eval()` evaluates only supported arithmetic AST nodes; `simple_calculator()` validates and parses the expression and is registered as the agent's calculator tool.
+- **Session context:** `get_session_memory()` retrieves a session's turn list; `append_memory()` adds a turn and trims old ones; `memory_context()` and `format_conversation_history()` prepare recent context for the agent.
+- **Agent setup and response:** `init_fitbuddy()` creates the chat model and tool-calling agent. `chat_with_fitbuddy()` is the shared backend handler that sends a message to the agent, extracts its reply, saves the turn, and handles OpenAI API errors.
+- **CLI:** `interactive_chat()` reads terminal input and runs the conversation loop. `chat_with_agent()` is its helper, reusing the agent and forwarding each prompt to `chat_with_fitbuddy()`.
+
+The CLI flow is `interactive_chat()` → `chat_with_agent()` → `chat_with_fitbuddy()`. The Streamlit UI calls `chat_with_fitbuddy()` directly.
+
 ---
 
 ## 🌟 Features
@@ -156,9 +167,23 @@ streamlit run streamlit_app.py
 
 ### Option 2: Command-Line (CLI) Chatbot
 
+Use the CLI for quick local testing or to chat from a terminal without opening the Streamlit UI. It uses the same LangChain agent, calculator, and chat handler as the web app. The agent is initialized once for the interactive session; conversation context lasts only for the current process.
+
 ```bash
 python Langchain_Fitness_ChatBuddy.py
 ```
+
+Example:
+
+```text
+=== FitBuddy AI Fitness Coach (CLI Mode) ===
+You: If walking burns 100 calories every 20 minutes, estimate the burn for 60 minutes.
+FitBuddy: At the same rate, 100 / 20 * 60 = 300 calories. This is an estimate based on the rate you provided.
+You: quit
+Goodbye! Stay fit!
+```
+
+The CLI requires `OPENAI_API_KEY` from the local `.env` file or environment. Model requests use that key and may incur API charges.
 
 ## 🌐 Live Demo
 
