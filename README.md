@@ -1,6 +1,14 @@
-# 🏋️ FitBuddy – ReAct Agent AI Fitness Coach
+# 🏋️ FitBuddy – AI Fitness and Nutrition Coach
 
-**FitBuddy** is your personal 24/7 AI-powered fitness and nutrition assistant. Built on a 100% **Agentic ReAct Architecture (`create_agent`)**, **OpenAI GPT-4o-mini**, and **LangSmith**, FitBuddy goes beyond static chatbot responses to actively reason, compute math, and remember your personal health journey.
+**FitBuddy** is an AI-powered fitness and nutrition chatbot built with LangChain's ReAct-style `create_agent`, OpenAI GPT-4o-mini, and LangSmith. It answers general fitness questions, can use a restricted Python calculator for arithmetic, and retains recent conversation context during an active session.
+
+### Health and safety
+
+FitBuddy provides general fitness and nutrition information only. It does not diagnose, treat, or replace advice from a qualified healthcare professional. Users with pain, injuries, symptoms, or medical conditions should consult a clinician before changing their exercise or nutrition routine. For severe or sudden symptoms, seek urgent medical care.
+
+### Privacy
+
+Chat messages are sent to OpenAI to generate responses. When LangSmith tracing is enabled, prompts, responses, and tool activity may also be recorded in LangSmith. Avoid entering sensitive personal or medical information.
 
 ---
 
@@ -12,12 +20,12 @@ FitBuddy is designed to solve common personal training challenges by serving as 
    - Get personalized routine recommendations for strength training, cardio, HIIT, yoga, and active recovery tailored to your fitness level.
 2. **🥗 Nutrition & Macro Planning Advice**:
    - Receive meal tips, protein/macro allocation guidance, and dietary recommendations aligned with your fitness objectives (weight loss, muscle gain, maintenance).
-3. **🔢 Exact Calorie & Fitness Math Calculations**:
-   - Unlike basic LLMs that hallucinate arithmetic, FitBuddy's **ReAct Agent** autonomously invokes a built-in Python **Calculator Tool** to compute exact calorie burns, target heart rate zones, macro splits, and unit conversions (e.g. *lbs to kg* or *burn rate projections*).
-4. **🧠 Multi-Turn Goal Memory**:
-   - FitBuddy remembers your workout preferences, injuries, and health targets across the conversation so you never have to repeat your goals.
-5. **📊 Full Agent Observability**:
-   - Built with native **LangSmith** tracing so developers and users can inspect the agent's step-by-step reasoning loop, tool execution inputs/outputs, latency, and token metrics.
+3. **🔢 Arithmetic for Fitness Estimates**:
+   - The agent can invoke a restricted Python **Calculator Tool** for arithmetic used in estimates, macros, and conversions. Results depend on the supplied values; the calculator does not measure actual calorie burn or provide medically precise estimates.
+4. **🧠 Short-Term Conversation Context**:
+   - FitBuddy can use recent messages and goals during the active session. This context is held in memory and is not durable across process restarts.
+5. **📊 Agent Tracing**:
+   - **LangSmith** can record agent runs, tool calls, inputs and outputs, latency, and token metrics. Traces show execution activity, not private model reasoning.
 
 ---
 
@@ -27,29 +35,58 @@ FitBuddy is designed to solve common personal training challenges by serving as 
 
 ---
 
-## 📚 Key LangChain Concepts & Topics Covered
+## 📚 AI and LangChain Concepts Used
 
-This project demonstrates modern **LangChain** architecture patterns:
+1. **ReAct-Style Agent Loop (`create_agent`)**:
+   - LangChain coordinates model and tool calls. The model can choose the calculator, use its result, and then provide a response; the implementation does not expose private model reasoning.
+2. **Chat Model Integration (`ChatOpenAI`)**:
+   - The app configures GPT-4o-mini, response temperature, credentials, and an optional custom API base URL.
+3. **Custom Tool Calling (`Tool`)**:
+   - A Python calculator is registered as a tool the agent can choose when arithmetic is needed.
+4. **Constrained Python Arithmetic**:
+   - The calculator parses expressions with Python's AST and permits only selected arithmetic operators rather than evaluating arbitrary Python code.
+5. **System Prompting and Safety Instructions**:
+   - The agent prompt defines its fitness-coach role, response style, calculator use, and limits around medical advice.
+6. **Short-Term Conversation Context**:
+   - The backend keeps a process-local rolling buffer of recent turns, while Streamlit maintains the active UI conversation. This is not durable memory across process restarts.
+7. **Tracing and Error Handling**:
+   - Optional LangSmith tracing records runs and tool activity when enabled. OpenAI SDK errors are logged and surfaced to the user as a general retry message.
 
-1. **ReAct Agent Architecture (`create_agent`)**:
-   - Building a 100% fully agentic tool-calling ReAct agent that loops through reasoning steps to decide whether to call tools (e.g. `Calculator`) or respond directly.
-2. **Tools & Tool Wrappers (`Tool`)**:
-   - Encapsulating Python functions into LangChain `Tool` objects with natural language descriptions for model tool selection.
-3. **LLM Integration (`ChatOpenAI`)**:
-   - Initializing Chat Model wrappers with temperature control (`0.7`), specific model routing (`gpt-4o-mini`), API keys, and custom endpoints.
-4. **Memory Management (Sliding Window Session Memory)**:
-   - Managing multi-turn state across user interactions using sliding window session context formatting.
-5. **Observability & Tracing (`LangSmith`)**:
-   - Automated tracing of agent decision loops, prompt inputs, tool calls, execution latency, and token consumption using standard environment variables (`LANGSMITH_TRACING="true"`).
+## 🏗️ Architecture at a Glance
+
+```mermaid
+flowchart LR
+    User --> Streamlit
+    User --> CLI
+    Streamlit -->|message and chat history| Backend
+    CLI -->|message| Backend
+    Context[Session context] --> Backend
+    Backend[chat_with_fitbuddy] --> Agent[LangChain create_agent]
+    Agent <-->|model request and response| Model[ChatOpenAI: GPT-4o-mini]
+    Agent -->|when arithmetic is needed| Calculator[Python Calculator Tool]
+    Calculator -->|calculation result| Agent
+    Agent -->|final response| Backend
+    Backend --> Streamlit
+    Backend --> CLI
+    Agent -. optional tracing .-> LangSmith
+```
+
+The model may answer directly or call the calculator and use its result before responding. Session context is held in application memory, not durable storage; LangSmith tracing is optional.
 
 ---
 
 ## 🌟 Features
 
-- 🤖 **100% Agentic ReAct Agent** – Dynamically invokes tools for calorie & arithmetic calculations.
-- 🧠 **Multi-Turn Session Memory** – Retains user goal history across turns using a sliding window memory manager.
-- 🔢 **Arithmetic Calculator Tool** – Evaluates math and calorie calculations accurately.
-- 📊 **LangSmith Observability** – Automatic tracing of runs, agent steps, latency, and token usage metrics.
+- 🤖 **ReAct-Style Tool-Calling Agent** – Can invoke a restricted calculator for arithmetic and use its result before replying.
+- 🧠 **Short-Term Session Context** – Uses recent conversation history during the active session; it is not persistent storage.
+- 🔢 **Arithmetic Calculator Tool** – Evaluates supported arithmetic used in estimates and conversions.
+- 📊 **LangSmith Observability** – Tracing of runs, tool activity, latency, and token usage when enabled.
+
+## 🖼️ App Preview
+
+![FitBuddy Streamlit app showing the chat interface and sample prompts](Fitbuddy_Streamlit_Cloud_Screenshot.png)
+
+*Illustrative screenshot of the hosted Streamlit interface; the UI may change as the app is updated.*
 
 ---
 
@@ -57,9 +94,10 @@ This project demonstrates modern **LangChain** architecture patterns:
 
 ```
 FitnessApp/
-├── Langchain_Fitness_ChatBuddy.py   # Core backend AI engine (ReAct Agent) & CLI script
+├── Langchain_Fitness_ChatBuddy.py   # Core backend AI engine (ReAct-style tool-calling agent) & CLI script
 ├── streamlit_app.py                # Streamlit UI application
 ├── requirements.txt                 # Python dependencies
+├── Fitbuddy_Streamlit_Cloud_Screenshot.png # Hosted app screenshot
 ├── .gitignore                       # Excludes local secrets and virtual environment
 ├── .env                             # Optional local-only environment config (never commit)
 └── README.md                        # Project Documentation
@@ -72,7 +110,7 @@ FitnessApp/
 ### 1. Prerequisites
 - Python **3.12+**
 - OpenAI API key
-- LangSmith API key *(for tracing)*
+- LangSmith API key *(optional; for tracing)*
 
 ### 2. Virtual Environment Setup
 
@@ -124,7 +162,7 @@ python Langchain_Fitness_ChatBuddy.py
 
 ## 🌐 Live Demo
 
-FitBuddy is deployed on Streamlit Community Cloud, so **anyone can use it directly in the browser with no installation or API key**:
+FitBuddy is deployed on Streamlit Community Cloud, so **visitors can use it in a browser without installing the app or supplying their own API key**. Requests use the key configured by the app owner:
 
 **https://fitnessapp-h7klc2mc92mjeifcy7qnf5.streamlit.app/**
 
@@ -199,6 +237,6 @@ You can also try:
    > *"If I burn 120 calories in 15 minutes of rowing, how many calories will I burn in 45 minutes?"*
 3. Log into **[smith.langchain.com](https://smith.langchain.com)**.
 4. Select the **`fitness-app`** project to view the agent trace showing:
-   - Agent reasoning steps
+   - Agent run steps and model/tool activity
    - Tool call inputs/outputs (`Calculator`)
    - Model latency and token usage metrics

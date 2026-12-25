@@ -10,6 +10,7 @@
 # STEP 1: Import Required Libraries & Environment Setup
 # ─────────────────────────────────────────────────
 import ast                                           # Parses math expressions into a syntax tree for safe evaluation
+import logging
 import operator                                      # Arithmetic functions used by the safe evaluator
 import os                                            # Provides operating system interactions (reading environment variables)
 from dotenv import load_dotenv                       # Parses key-value pairs from a local .env file into os.environ
@@ -20,12 +21,11 @@ from dotenv import load_dotenv                       # Parses key-value pairs fr
 load_dotenv()
 
 from langchain_openai import ChatOpenAI              # LangChain integration wrapper around OpenAI's Chat Completion API (GPT models)
-from langchain_classic.memory import ConversationBufferMemory  # In-memory storage object for keeping raw conversation message lists
 from langchain_core.tools import Tool                # Encapsulates Python functions so LangChain LLMs/Agents can invoke them as tools
-from langchain_core.prompts import ChatPromptTemplate # Formats system prompts, dynamic memory contexts, and user messages into LLM inputs
 from langchain.agents import create_agent            # Factory method to assemble ReAct agents with tool-calling capabilities
-from langchain_core.output_parsers import StrOutputParser # Parses raw LLM AIMessage output objects into plain string strings
+from openai import OpenAIError
 
+logger = logging.getLogger(__name__)
 
 # ─────────────────────────────────────────────────
 # STEP 2: Define Custom Tools (Math & Calorie Calculator)
@@ -213,7 +213,12 @@ def init_fitbuddy(api_key: str | None = None, base_url: str | None = None):
         "You are FitBuddy, a friendly AI fitness coach. "
         "Remember what the user says about their workouts or goals. "
         "Use the Calculator tool whenever arithmetic, calorie math, or conversions are required. "
-        "Give helpful fitness advice in complete responses, ideally 2–3 sentences with practical next steps."
+        "Give answers with enough detail to be useful: explain relevant factors or steps and include a concise example when helpful. "
+        "For simple questions, stay concise; for complex questions, organize the answer with short headings or bullets. "
+        "For fitness advice, include practical next steps. "
+        "Provide general fitness and wellness information only; do not diagnose, treat, or claim to replace a licensed healthcare professional. "
+        "When users mention pain, injury, symptoms, a medical condition, pregnancy, medication, or recovery, clearly state that your guidance is not medical advice and recommend consulting a qualified healthcare professional before changing exercise or nutrition. "
+        "Never encourage users to train through pain or ignore symptoms. For severe or sudden symptoms such as chest pain, fainting, or severe difficulty breathing, advise stopping activity and seeking urgent medical care."
     )
     
     agent = create_agent(
@@ -230,8 +235,6 @@ def chat_with_fitbuddy(
     agent,
     session_id: str,
     conversation_history: list[dict[str, str]] | None,
-    calculator=None,
-    **kwargs
 ) -> str:
     """
     Pure Agentic execution entry point.
@@ -243,8 +246,6 @@ def chat_with_fitbuddy(
         agent: The ReAct Agent instance initialized via init_fitbuddy().
         session_id (str): Unique identifier for maintaining user session state.
         conversation_history (list[dict] | None): UI chat message history.
-        calculator (Tool | None): Optional calculator tool instance.
-
     Returns:
         str: FitBuddy agent's response.
     """
@@ -288,28 +289,21 @@ def chat_with_fitbuddy(
         append_memory(session_id, user_text=user_input, assistant_summary=response_text)
         return response_text
 
-    except Exception as e:
-        print(f"DEBUG: Agent execution error: {e}")
-        return f"⚠️ API Error: {str(e)}"
+    except OpenAIError:
+        logger.exception("OpenAI request failed while generating a FitBuddy response")
+        return "I'm having trouble reaching the AI service right now. Please try again in a moment."
 
 
 # ─────────────────────────────────────────────────
 # STEP 5: Stand-Alone Interactive Command-Line Interface (CLI)
 # ─────────────────────────────────────────────────
-# Fallback buffer memory object for CLI usage
-memory = ConversationBufferMemory(
-    memory_key="chat_history",
-    input_key="user_input",
-    return_messages=True
-)
-
-
-def chat_with_agent(user_input=None):
+def chat_with_agent(user_input=None, *, agent=None):
     """
     Helper function to run single-turn interactions from terminal or script calls.
 
     Args:
         user_input (str | None): User prompt string. If None, prompts via input().
+        agent: Optional initialized agent to reuse across interactions.
 
     Returns:
         str: Response string.
@@ -317,10 +311,11 @@ def chat_with_agent(user_input=None):
     if user_input is None:
         user_input = input("You: ")
 
-    # Initialize agent & chain using default environment settings
-    _, calc, agent, chain = init_fitbuddy()
+    if agent is None:
+        _, _, agent = init_fitbuddy()
+
     session_id = "cli_default"
-    return chat_with_fitbuddy(user_input, chain, session_id, None, calculator=calc, agent=agent)
+    return chat_with_fitbuddy(user_input, agent, session_id, None)
 
 
 def interactive_chat():
@@ -332,29 +327,29 @@ def interactive_chat():
     print("Type 'quit', 'exit', or 'q' to end the conversation")
     print("-" * 45)
 
+    _, _, agent = init_fitbuddy()
+
     while True:
         try:
             # Prompt user for input and strip surrounding whitespace
             user_input = input("\nYou: ").strip()
-            
+
             # Check for exit commands
             if user_input.lower() in ['quit', 'exit', 'q']:
                 print("Goodbye! Stay fit! 💪")
                 break
-                
+
             if not user_input:
                 continue
-                
+
             # Generate and print response
-            response = chat_with_agent(user_input)
+            response = chat_with_agent(user_input, agent=agent)
             print(f"\nFitBuddy: {response}")
-            
-        except KeyboardInterrupt:
-            # Gracefully handle Ctrl+C interruption
+
+        except (EOFError, KeyboardInterrupt):
+            # Gracefully handle end-of-input and Ctrl+C.
             print("\nGoodbye! Stay fit! 💪")
             break
-        except Exception as e:
-            print(f"\nError encountered: {e}")
 
 
 # Script entry point: runs interactive CLI chat when script is executed directly

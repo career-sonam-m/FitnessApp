@@ -446,6 +446,11 @@ st.markdown("""
     <p>Practical workouts, nutrition guidance, and accurate fitness calculations.</p>
 </div>
 """, unsafe_allow_html=True)
+st.info(
+    "FitBuddy provides general fitness and nutrition information only. It does not diagnose "
+    "or replace a healthcare professional. For pain, injuries, symptoms, or medical conditions, "
+    "consult a qualified clinician before changing your exercise or nutrition routine."
+)
 
 # ─────────────────────────────────────────────────
 # Initialize Backend Agent
@@ -459,12 +464,10 @@ if not effective_api_key:
 
 if not st.session_state.fitbuddy_initialized:
     try:
-        llm, calculator, agent = backend_init_fitbuddy(
+        _, _, agent = backend_init_fitbuddy(
             effective_api_key,
             effective_base_url or None,
         )
-        st.session_state.llm = llm
-        st.session_state.calculator = calculator
         st.session_state.agent = agent
         st.session_state.fitbuddy_initialized = True
     except Exception as e:
@@ -513,7 +516,6 @@ if submitted_message:
                 st.session_state.agent,
                 st.session_state.session_id,
                 messages_for_context,
-                calculator=st.session_state.calculator,
             )
     st.session_state.messages.append({"role": "assistant", "content": response})
     
