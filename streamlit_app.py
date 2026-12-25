@@ -177,6 +177,12 @@ st.markdown("""
         margin: 0;
     }
 
+    .welcome-box .safety-note {
+        color: #94a3b8 !important;
+        font-size: 0.8rem !important;
+        margin-top: 16px !important;
+    }
+
     section[data-testid="stSidebar"] {
         background: linear-gradient(180deg, #0c1524 0%, #090d16 100%) !important;
         border-right: 1px solid rgba(148, 163, 184, 0.14) !important;
@@ -446,9 +452,6 @@ st.markdown("""
     <p>Practical workouts, nutrition guidance, and accurate fitness calculations.</p>
 </div>
 """, unsafe_allow_html=True)
-st.caption(
-    "General fitness information only—not medical advice. Consult a clinician for health concerns."
-)
 
 # ─────────────────────────────────────────────────
 # Initialize Backend Agent
@@ -482,6 +485,7 @@ if not st.session_state.messages:
         <h3>Welcome to FitBuddy!</h3>
         <p>Ask about workouts, nutrition, or calculations.<br>
         Choose a sample prompt from the sidebar, or type your own message below.</p>
+        <p class="safety-note">General fitness information only—not medical advice. Consult a clinician for health concerns.</p>
     </div>
     """, unsafe_allow_html=True)
 else:
