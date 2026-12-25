@@ -446,10 +446,8 @@ st.markdown("""
     <p>Practical workouts, nutrition guidance, and accurate fitness calculations.</p>
 </div>
 """, unsafe_allow_html=True)
-st.info(
-    "FitBuddy provides general fitness and nutrition information only. It does not diagnose "
-    "or replace a healthcare professional. For pain, injuries, symptoms, or medical conditions, "
-    "consult a qualified clinician before changing your exercise or nutrition routine."
+st.caption(
+    "General fitness information only—not medical advice. Consult a clinician for health concerns."
 )
 
 # ─────────────────────────────────────────────────

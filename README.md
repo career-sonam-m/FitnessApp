@@ -4,7 +4,7 @@
 
 ### Health and safety
 
-FitBuddy provides general fitness and nutrition information only. It does not diagnose, treat, or replace advice from a qualified healthcare professional. Users with pain, injuries, symptoms, or medical conditions should consult a clinician before changing their exercise or nutrition routine. For severe or sudden symptoms, seek urgent medical care.
+General fitness and nutrition information only—not medical advice. Consult a clinician for health concerns.
 
 ### Privacy
 
