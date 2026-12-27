@@ -92,7 +92,7 @@ The CLI flow is `interactive_chat()` → `chat_with_agent()` → `chat_with_fitb
 - 🧠 **Short-Term Session Context** – Uses recent conversation history during the active session; it is not persistent storage.
 - 🔢 **Arithmetic Calculator Tool** – Evaluates supported arithmetic used in estimates and conversions.
 - 📊 **LangSmith Observability** – Tracing of runs, tool activity, latency, and token usage when enabled.
-- The Streamlit sidebar shows non-secret LangSmith tracing status, agent ID, and environment.
+- The Streamlit details panel shows non-secret LangSmith tracing status, agent ID, session, and environment beside the chat.
 
 ## 🖼️ App Preview
 
