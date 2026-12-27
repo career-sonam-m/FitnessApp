@@ -27,6 +27,19 @@ from openai import OpenAIError
 
 logger = logging.getLogger(__name__)
 
+if os.getenv("LANGSMITH_AGENT_ID") and os.getenv("LANGSMITH_AGENT_ENVIRONMENT"):
+    legacy_trace_destinations = ("LANGSMITH_PROJECT", "LANGCHAIN_PROJECT", "LANGCHAIN_SESSION")
+    conflicting_destinations = [
+        name for name in legacy_trace_destinations if os.getenv(name)
+    ]
+    if conflicting_destinations:
+        logger.warning(
+            "Ignoring legacy LangSmith destination variables for agent routing: %s",
+            ", ".join(conflicting_destinations),
+        )
+        for name in conflicting_destinations:
+            os.environ.pop(name, None)
+
 # ─────────────────────────────────────────────────
 # STEP 2: Define Custom Tools (Math & Calorie Calculator)
 # ─────────────────────────────────────────────────
