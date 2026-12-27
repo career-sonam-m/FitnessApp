@@ -62,8 +62,8 @@ st.markdown("""
     }
 
     .main .block-container {
-        max-width: 1480px !important;
-        padding: 1.5rem 2rem 6rem !important;
+        max-width: 1020px !important;
+        padding: 2.25rem 2.25rem 6rem !important;
     }
 
     [data-testid="stHeader"] {
@@ -427,6 +427,48 @@ with st.sidebar:
     </div>
     """, unsafe_allow_html=True)
 
+    session_mem = get_session_memory(st.session_state.session_id)
+    st.markdown(f"""
+    <div class="sidebar-card">
+        <div style="display:flex; gap:6px; margin-bottom:8px;">
+            <span class="stat-chip">💬 {len(st.session_state.messages)} Msgs</span>
+            <span class="stat-chip">🧠 {len(session_mem)} Turns</span>
+        </div>
+        <div style="font-size:0.8rem; color:#64748b;">Session: {st.session_state.session_id[:8]}…</div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.markdown("#### LangSmith")
+    tracing_enabled = os.getenv("LANGSMITH_TRACING", "").strip().lower() in {
+        "true",
+        "1",
+        "yes",
+    }
+    langsmith_agent_id = os.getenv("LANGSMITH_AGENT_ID", "").strip()
+    langsmith_environment = os.getenv("LANGSMITH_AGENT_ENVIRONMENT", "").strip()
+
+    if not tracing_enabled:
+        st.caption("Tracing is off")
+    elif not os.getenv("LANGSMITH_API_KEY") or not langsmith_agent_id or not langsmith_environment:
+        st.warning("Tracing is enabled, but its API key or agent destination is missing.")
+    else:
+        st.success("Tracing is configured")
+        st.caption(f"Agent: {langsmith_agent_id}")
+        st.caption(f"Environment: {langsmith_environment}")
+
+    st.markdown("#### Try a sample")
+    selected_sample = st.selectbox(
+        "Choose a prompt",
+        options=sample_prompts,
+        format_func=lambda sample: sample[0],
+        label_visibility="collapsed",
+        key="selected_sample",
+    )
+    if st.button("Send sample", key="send_sample", use_container_width=True):
+        st.session_state.pending_prompt = selected_sample[1]
+        st.rerun()
+    st.caption("For the memory demo, send “Remember my goals” before “Test follow-up memory”.")
+
     if st.button("🗑️ Clear Conversation", type="secondary"):
         st.session_state.messages = []
         get_session_memory(st.session_state.session_id).clear()
@@ -466,86 +508,49 @@ if not st.session_state.fitbuddy_initialized:
         st.stop()
 
 # ─────────────────────────────────────────────────
-# Side-by-side Conversation and Session Details
+# Render Messages
 # ─────────────────────────────────────────────────
-chat_column, details_column = st.columns([2.2, 1], gap="large")
+if not st.session_state.messages:
+    st.markdown("""
+    <div class="welcome-box">
+        <div style="font-size: 3rem; margin-bottom: 8px;">🏋️</div>
+        <h3>Welcome to FitBuddy!</h3>
+        <p>Ask about workouts, nutrition, or calculations.<br>
+        Choose a sample prompt from the sidebar, or type your own message below.</p>
+        <p class="safety-note">General fitness information only—not medical advice. Consult a clinician for health concerns.</p>
+    </div>
+    """, unsafe_allow_html=True)
+else:
+    for msg in st.session_state.messages:
+        avatar = "👤" if msg["role"] == "user" else "💪"
+        with st.chat_message(msg["role"], avatar=avatar):
+            st.markdown(msg["content"])
 
-with details_column:
-    session_mem = get_session_memory(st.session_state.session_id)
-    st.markdown("### Session")
-    metric_columns = st.columns(2)
-    metric_columns[0].metric("Messages", len(st.session_state.messages))
-    metric_columns[1].metric("Turns", len(session_mem))
-    st.caption(f"Session: {st.session_state.session_id[:8]}…")
+# ─────────────────────────────────────────────────
+# Direct Streamlined Chat Input Flow
+# ─────────────────────────────────────────────────
+user_message = st.chat_input(
+    "Message FitBuddy — ask about training, nutrition, or calculations",
+    max_chars=2000,
+)
+sample_message = st.session_state.pop("pending_prompt", None)
+submitted_message = sample_message or user_message
 
-    st.markdown("### LangSmith")
-    tracing_enabled = os.getenv("LANGSMITH_TRACING", "").strip().lower() in {
-        "true",
-        "1",
-        "yes",
-    }
-    langsmith_agent_id = os.getenv("LANGSMITH_AGENT_ID", "").strip()
-    langsmith_environment = os.getenv("LANGSMITH_AGENT_ENVIRONMENT", "").strip()
+if submitted_message:
+    # Display the submitted question before the blocking agent call starts.
+    st.session_state.messages.append({"role": "user", "content": submitted_message})
+    with st.chat_message("user", avatar="👤"):
+        st.markdown(submitted_message)
 
-    if not tracing_enabled:
-        st.caption("Tracing is off")
-    elif not os.getenv("LANGSMITH_API_KEY") or not langsmith_agent_id or not langsmith_environment:
-        st.warning("Tracing is enabled, but its API key or agent destination is missing.")
-    else:
-        st.success("Tracing is configured")
-        st.caption(f"Agent: {langsmith_agent_id}")
-        st.caption(f"Environment: {langsmith_environment}")
-
-    st.markdown("### Try a prompt")
-    selected_sample = st.selectbox(
-        "Choose a prompt",
-        options=sample_prompts,
-        format_func=lambda sample: sample[0],
-        label_visibility="collapsed",
-        key="selected_sample",
-    )
-    if st.button("Send sample", key="send_sample", use_container_width=True):
-        st.session_state.pending_prompt = selected_sample[1]
-        st.rerun()
-    st.caption("Use the memory prompts one after the other to test follow-up context.")
-
-with chat_column:
-    if not st.session_state.messages:
-        st.markdown("""
-        <div class="welcome-box">
-            <div style="font-size: 3rem; margin-bottom: 8px;">🏋️</div>
-            <h3>Welcome to FitBuddy!</h3>
-            <p>Ask about workouts, nutrition, or calculations.<br>
-            Choose a sample prompt on the right, or type your own message below.</p>
-            <p class="safety-note">General fitness information only—not medical advice. Consult a clinician for health concerns.</p>
-        </div>
-        """, unsafe_allow_html=True)
-    else:
-        for msg in st.session_state.messages:
-            avatar = "👤" if msg["role"] == "user" else "💪"
-            with st.chat_message(msg["role"], avatar=avatar):
-                st.markdown(msg["content"])
-
-    user_message = st.chat_input(
-        "Message FitBuddy — ask about training, nutrition, or calculations",
-        max_chars=2000,
-    )
-    sample_message = st.session_state.pop("pending_prompt", None)
-    submitted_message = sample_message or user_message
-
-    if submitted_message:
-        st.session_state.messages.append({"role": "user", "content": submitted_message})
-        with st.chat_message("user", avatar="👤"):
-            st.markdown(submitted_message)
-
-        with st.chat_message("assistant", avatar="💪"):
-            with st.spinner("FitBuddy is thinking..."):
-                messages_for_context = st.session_state.messages[:-1]
-                response = chat_with_fitbuddy(
-                    submitted_message,
-                    st.session_state.agent,
-                    st.session_state.session_id,
-                    messages_for_context,
-                )
-        st.session_state.messages.append({"role": "assistant", "content": response})
-        st.rerun()
+    with st.chat_message("assistant", avatar="💪"):
+        with st.spinner("FitBuddy is thinking..."):
+            messages_for_context = st.session_state.messages[:-1]
+            response = chat_with_fitbuddy(
+                submitted_message,
+                st.session_state.agent,
+                st.session_state.session_id,
+                messages_for_context,
+            )
+    st.session_state.messages.append({"role": "assistant", "content": response})
+    
+    st.rerun()
