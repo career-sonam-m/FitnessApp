@@ -452,7 +452,12 @@ with st.sidebar:
     elif not os.getenv("LANGSMITH_API_KEY") or not langsmith_agent_id or not langsmith_environment:
         st.warning("Tracing is enabled, but its API key or agent destination is missing.")
     else:
-        st.success("Tracing is configured")
+        st.markdown(
+            '<div style="background:#ecfdf5; border:1px solid #86efac; '
+            'border-radius:8px; padding:8px 12px; color:#000000; font-weight:600;">'
+            'Tracing is configured</div>',
+            unsafe_allow_html=True,
+        )
         st.caption(f"Agent: {langsmith_agent_id}")
         st.caption(f"Environment: {langsmith_environment}")
 
