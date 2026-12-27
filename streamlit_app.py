@@ -458,8 +458,6 @@ with st.sidebar:
             'Tracing is configured</div>',
             unsafe_allow_html=True,
         )
-        st.caption(f"Agent: {langsmith_agent_id}")
-        st.caption(f"Environment: {langsmith_environment}")
 
     st.markdown("#### Try a sample")
     selected_sample = st.selectbox(
