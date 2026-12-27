@@ -2,5 +2,5 @@ langchain
 langchain-openai
 python-dotenv
 langchain-community
-langsmith
+langsmith>=0.14.9
 streamlit

@@ -92,6 +92,7 @@ The CLI flow is `interactive_chat()` → `chat_with_agent()` → `chat_with_fitb
 - 🧠 **Short-Term Session Context** – Uses recent conversation history during the active session; it is not persistent storage.
 - 🔢 **Arithmetic Calculator Tool** – Evaluates supported arithmetic used in estimates and conversions.
 - 📊 **LangSmith Observability** – Tracing of runs, tool activity, latency, and token usage when enabled.
+- The Streamlit sidebar shows non-secret LangSmith tracing status, agent ID, and environment.
 
 ## 🖼️ App Preview
 
@@ -150,8 +151,9 @@ Configure your keys in the `.env` file located at the project root:
 OPENAI_API_KEY="sk-proj-your-openai-key"
 LANGSMITH_TRACING="true"
 LANGSMITH_API_KEY="lsv2_pt_your-langsmith-key"
-LANGSMITH_PROJECT="fitness-app"
-LANGSMITH_ENDPOINT="https://apac.api.smith.langchain.com"
+LANGSMITH_ENDPOINT="https://api.smith.langchain.com"
+LANGSMITH_AGENT_ID="adaptive-agent-demo"
+LANGSMITH_AGENT_ENVIRONMENT="production"
 ```
 
 ---
@@ -221,11 +223,12 @@ README.md
 OPENAI_API_KEY = "your-openai-api-key"
 LANGSMITH_TRACING = "true"
 LANGSMITH_API_KEY = "your-langsmith-api-key"
-LANGSMITH_PROJECT = "fitness-app"
-LANGSMITH_ENDPOINT = "https://apac.api.smith.langchain.com"
+LANGSMITH_ENDPOINT = "https://api.smith.langchain.com"
+LANGSMITH_AGENT_ID = "adaptive-agent-demo"
+LANGSMITH_AGENT_ENVIRONMENT = "production"
 ```
 
-`LANGSMITH_API_KEY`, `LANGSMITH_PROJECT`, and `LANGSMITH_ENDPOINT` are optional if you do not need tracing. For a LangSmith workspace outside APAC, use its [regional endpoint](https://docs.langchain.com/langsmith/trace-with-langchain).
+Configure `LANGSMITH_API_KEY` in secrets to enable tracing. The configured agent ID and environment route traces to the production environment.
 
 5. Save the secrets and deploy. Once the app reports that it is running, open its **App URL** and send a message to verify it.
 6. Use **Share** in Streamlit Community Cloud to copy the URL for other people.
@@ -250,8 +253,8 @@ You can also try:
 
 1. Sign up at **[smith.langchain.com](https://smith.langchain.com)** (free tier is enough).
 2. Go to **Settings → API Keys** and create a key (starts with `lsv2_`). Put it in `LANGSMITH_API_KEY`.
-3. Set `LANGSMITH_TRACING="true"` and a project name in `LANGSMITH_PROJECT` (it is created automatically on the first trace).
-4. **Region matters:** if your LangSmith URL is `apac.smith.langchain.com` (or `eu.smith.langchain.com`), set `LANGSMITH_ENDPOINT` to `https://apac.api.smith.langchain.com` (or `https://eu.api.smith.langchain.com`). US accounts can omit it. A wrong region causes `403 Forbidden` errors in the logs and no traces appear.
+3. Set `LANGSMITH_TRACING="true"` and `LANGSMITH_ENDPOINT="https://api.smith.langchain.com"`.
+4. Create or connect the `adaptive-agent-demo` agent in the same LangSmith workspace as the API key, then set `LANGSMITH_AGENT_ID="adaptive-agent-demo"` and `LANGSMITH_AGENT_ENVIRONMENT="production"`. Do not set `LANGSMITH_PROJECT` alongside agent routing.
 5. Restart the app after editing `.env`, since it is read only at startup.
 6. On Streamlit Community Cloud, put the same keys in **Secrets** (see the deployment section above).
 
@@ -261,7 +264,7 @@ You can also try:
 2. Start the Streamlit app or CLI and ask a tool-requiring prompt:
    > *"If I burn 120 calories in 15 minutes of rowing, how many calories will I burn in 45 minutes?"*
 3. Log into **[smith.langchain.com](https://smith.langchain.com)**.
-4. Select the **`fitness-app`** project to view the agent trace showing:
+4. Select the **`adaptive-agent-demo`** agent and **Production** environment to view traces showing:
    - Agent run steps and model/tool activity
    - Tool call inputs/outputs (`Calculator`)
    - Model latency and token usage metrics

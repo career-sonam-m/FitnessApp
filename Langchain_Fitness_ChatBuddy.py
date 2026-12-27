@@ -269,7 +269,10 @@ def chat_with_fitbuddy(
         messages.append({"role": "user", "content": user_input})
 
         # Invoke Agent directly
-        agent_response = agent.invoke({"messages": messages})
+        agent_response = agent.invoke(
+            {"messages": messages},
+            config={"metadata": {"thread_id": session_id}},
+        )
         
         response_text = ""
         if isinstance(agent_response, dict) and "messages" in agent_response:

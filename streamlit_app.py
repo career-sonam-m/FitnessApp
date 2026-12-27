@@ -16,8 +16,9 @@ try:
         "OPENAI_API_BASE",
         "LANGSMITH_TRACING",
         "LANGSMITH_API_KEY",
-        "LANGSMITH_PROJECT",
         "LANGSMITH_ENDPOINT",
+        "LANGSMITH_AGENT_ID",
+        "LANGSMITH_AGENT_ENVIRONMENT",
     ):
         if not os.getenv(secret_name) and secret_name in st.secrets:
             os.environ[secret_name] = str(st.secrets[secret_name])
@@ -436,6 +437,24 @@ with st.sidebar:
         <div style="font-size:0.8rem; color:#64748b;">Session: {st.session_state.session_id[:8]}…</div>
     </div>
     """, unsafe_allow_html=True)
+
+    st.markdown("#### LangSmith")
+    tracing_enabled = os.getenv("LANGSMITH_TRACING", "").strip().lower() in {
+        "true",
+        "1",
+        "yes",
+    }
+    langsmith_agent_id = os.getenv("LANGSMITH_AGENT_ID", "").strip()
+    langsmith_environment = os.getenv("LANGSMITH_AGENT_ENVIRONMENT", "").strip()
+
+    if not tracing_enabled:
+        st.caption("Tracing is off")
+    elif not os.getenv("LANGSMITH_API_KEY") or not langsmith_agent_id or not langsmith_environment:
+        st.warning("Tracing is enabled, but its API key or agent destination is missing.")
+    else:
+        st.success("Tracing is configured")
+        st.caption(f"Agent: {langsmith_agent_id}")
+        st.caption(f"Environment: {langsmith_environment}")
 
     st.markdown("#### Try a sample")
     selected_sample = st.selectbox(
